@@ -1,7 +1,7 @@
 # 1. OLAP Operations Summary
 
 	
-	DEF: a cube has 3 dimentions.
+	DEF: a cube has 3 dimensions.
 	
 	DEF: hypercube has at least 3 dimensions.
 	

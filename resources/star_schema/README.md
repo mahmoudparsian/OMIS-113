@@ -30,7 +30,7 @@
 
 8. [Data Warehousing Schemas Example Star Schema](./data_warehousing_schemas_example_Star_Schema_Snowflake_Schema.pdf)
 
-9. [Design Star Schema for Relatonal Database](./design_star_schema_for_relatonal_database.pdf)
+9. [Design Star Schema for Relational Database](./design_star_schema_for_relatonal_database.pdf)
 
 10. [In Depth Guide to Star Schema](./in_depth_guide_to_Star_Schema_in_Data_Warehouse_Modeling.pdf)
 
