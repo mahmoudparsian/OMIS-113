@@ -25,7 +25,7 @@ data architecture, performance, and requirements.
 |  2. Users              |OLAP systems are used by knowledge workers such as executives, managers, and analysts     | OLTP systems are used by clerks, DBAs, or database professionals |
 |  3. Purpose            |Useful in analyzing the business              | Useful in running the business    |
 |  4. Focus              |It focuses on Information out                 | It focuses on Data in |
-|  5. DB Schema          |Based on Star/Snowflake schema                | Based on Entitiy-Relationship Model |
+|  5. DB Schema          |Based on Star/Snowflake schema                | Based on Entity-Relationship Model |
 |  6. Type of Data       |Contains historical data                      | Contains current data |
 |  7. Data               |Provides summarized and consolidated data     | Provides primitive and highly detailed data |
 |  8. View of Data       |Provides summarized and multidimensional view of data     | Provides detailed and flat relational view of data |

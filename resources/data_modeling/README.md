@@ -1,4 +1,4 @@
-# Entity-Relationhip Model
+# Entity-Relationship Model
 
 ## [Introduction](https://en.wikipedia.org/wiki/Entity–relationship_model)
 
@@ -31,11 +31,11 @@ specification of domain-specific ontologies.
 
 2. [What is ER Modeling? Learn with Example](https://www.guru99.com/er-modeling.html)
 
-3. [Entity-Relationhip tutorial by Dr. LING Tok Wang](./er_tutorial_by_Dr_LING_Tok_Wang.pdf)
+3. [Entity-Relationship tutorial by Dr. LING Tok Wang](./er_tutorial_by_Dr_LING_Tok_Wang.pdf)
 
-4. [Entity-Relationhip introduction](./ER_model_by_Dr_M_Tamer_Ozsu.pdf)
+4. [Entity-Relationship introduction](./ER_model_by_Dr_M_Tamer_Ozsu.pdf)
 
-5. [Entity-Relationhip-Model, Original Paper by Dr. Peter Chen](./peter-chen-entity-relationhip-model.pdf)
+5. [Entity-Relationship-Model, Original Paper by Dr. Peter Chen](./peter-chen-entity-relationhip-model.pdf)
 
 6. [Interview with Dr. Peter Chen about ER Paper](./peter-chen-interview.pdf)
 

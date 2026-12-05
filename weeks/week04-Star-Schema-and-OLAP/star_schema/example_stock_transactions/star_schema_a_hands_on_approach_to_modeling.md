@@ -26,7 +26,7 @@
 	* Example-2: user Betty sells 2000 shares of ILMN
 
 
-# 1.2 Data Warehouding & Analysis
+# 1.2 Data Warehousing & Analysis
 
 	After analyzing our source data  and     
 	business needs, the team has decided     
@@ -189,7 +189,7 @@ There are 4 decisions we need to make at this stage.
 4. Identifying the facts.
 
 
-## Bsiness Process
+## Business Process
 
 The business process in our project is the 
 orders placed by our users. Taking a quick 
