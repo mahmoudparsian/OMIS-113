@@ -76,37 +76,32 @@ INSERT INTO sales VALUES
 
 ```sql
 OLAP_basics (main) % duckdb
-DuckDB v1.4.4 (Andium) 6ddac802ff
+DuckDB v2.0.0 (Cyanoptera)
 Enter ".help" for usage hints.
-Connected to a transient in-memory database.
-Use ".open FILENAME" to reopen on a persistent database.
-D CREATE TABLE sales (
+memory D CREATE TABLE sales (
       product VARCHAR,
       quarter VARCHAR,
       region  VARCHAR,
       sales   INTEGER
   );
-D desc sales;
-┌─────────────┬─────────────┬─────────┬─────────┬─────────┬─────────┐
-│ column_name │ column_type │  null   │   key   │ default │  extra  │
-│   varchar   │   varchar   │ varchar │ varchar │ varchar │ varchar │
-├─────────────┼─────────────┼─────────┼─────────┼─────────┼─────────┤
-│ product     │ VARCHAR     │ YES     │ NULL    │ NULL    │ NULL    │
-│ quarter     │ VARCHAR     │ YES     │ NULL    │ NULL    │ NULL    │
-│ region      │ VARCHAR     │ YES     │ NULL    │ NULL    │ NULL    │
-│ sales       │ INTEGER     │ YES     │ NULL    │ NULL    │ NULL    │
-└─────────────┴─────────────┴─────────┴─────────┴─────────┴─────────┘
+memory D desc sales;
+┌─────────────────┐
+│      sales      │
+│                 │
+│ product varchar │
+│ quarter varchar │
+│ region  varchar │
+│ sales   integer │
+└─────────────────┘
 ```
 
-> Recorded with DuckDB 1.4.4. Re-checked on **DuckDB 2.0.0** (2026-11-13): every result below is the same.
-> Two display details differ in 2.0: `desc` shows a compact box (name and type per column), and the
-> row count ("18 rows") is printed below a long table instead of inside it.
+> Output from **DuckDB 2.0.0** (re-run 2026-12-09).
 
 
 View Data:
 
 ```sql
-D select * from sales;
+memory D select * from sales;
 ┌─────────┬─────────┬─────────┬───────┐
 │ product │ quarter │ region  │ sales │
 │ varchar │ varchar │ varchar │ int32 │
@@ -129,9 +124,8 @@ D select * from sales;
 │ C       │ Q1      │ America │    60 │
 │ C       │ Q2      │ Europe  │    35 │
 │ C       │ Q2      │ America │    45 │
-├─────────┴─────────┴─────────┴───────┤
-│ 18 rows                   4 columns │
-└─────────────────────────────────────┘
+└─────────┴─────────┴─────────┴───────┘
+  18 rows                   4 columns
 ```
 ---
 
@@ -144,7 +138,7 @@ FROM sales
 GROUP BY product
 ORDER BY product;
 
-D SELECT product,
+memory D SELECT product,
          SUM(sales) AS total_sales
   FROM sales
   GROUP BY product
@@ -170,7 +164,7 @@ FROM sales
 GROUP BY ROLLUP(product, quarter)
 ORDER BY product, quarter;
 
-D SELECT product, quarter,
+memory D SELECT product, quarter,
          SUM(sales) AS total_sales
   FROM sales
   GROUP BY ROLLUP(product, quarter)
@@ -193,9 +187,8 @@ D SELECT product, quarter,
 │ C       │ Q2      │          80 │
 │ C       │ NULL    │         190 │
 │ NULL    │ NULL    │         550 │
-├─────────┴─────────┴─────────────┤
-│ 14 rows               3 columns │
-└─────────────────────────────────┘
+└─────────┴─────────┴─────────────┘
+  14 rows               3 columns
 ```
 
 ROLLUP produces:
@@ -239,8 +232,8 @@ FROM sales
 GROUP BY CUBE(product, quarter, region)
 ORDER BY product, quarter, region;
 
-D .mod box
-D SELECT product, quarter, region,
+memory D .mod box
+memory D SELECT product, quarter, region,
          SUM(sales) AS total_sales
   FROM sales
   GROUP BY CUBE(product, quarter, region)
@@ -438,57 +431,57 @@ GROUP BY GROUPING SETS (
 ┌─────────┬─────────┬─────────┬─────────────┐
 │ product │ quarter │ region  │ total_sales │
 ├─────────┼─────────┼─────────┼─────────────┤
-│ B       │ Q2      │ America │ 10          │
-│ B       │ Q4      │ America │ 40          │
-│ C       │ Q1      │ America │ 60          │
-│ A       │ Q2      │ NULL    │ 70          │
-│ A       │ Q4      │ NULL    │ 40          │
-│ NULL    │ Q2      │ America │ 105         │
-│ B       │ Q4      │ Europe  │ 10          │
-│ C       │ Q1      │ Europe  │ 50          │
-│ B       │ Q3      │ NULL    │ 20          │
-│ C       │ NULL    │ America │ 105         │
-│ NULL    │ Q2      │ NULL    │ 180         │
-│ NULL    │ Q4      │ NULL    │ 90          │
-│ B       │ NULL    │ Europe  │ 70          │
-│ NULL    │ Q1      │ NULL    │ 240         │
 │ A       │ Q3      │ America │ 20          │
-│ A       │ Q1      │ Europe  │ 10          │
-│ NULL    │ Q1      │ America │ 140         │
-│ NULL    │ NULL    │ America │ 355         │
-│ B       │ Q1      │ NULL    │ 100         │
-│ NULL    │ Q1      │ Europe  │ 100         │
-│ C       │ NULL    │ NULL    │ 190         │
-│ NULL    │ Q3      │ NULL    │ 40          │
-│ NULL    │ NULL    │ Europe  │ 195         │
-│ A       │ NULL    │ Europe  │ 40          │
-│ NULL    │ Q3      │ America │ 40          │
-│ A       │ Q4      │ Europe  │ 10          │
-│ B       │ NULL    │ NULL    │ 200         │
-│ A       │ Q1      │ America │ 20          │
-│ A       │ Q3      │ NULL    │ 20          │
-│ C       │ Q1      │ NULL    │ 110         │
-│ B       │ NULL    │ America │ 130         │
-│ A       │ Q4      │ America │ 30          │
-│ A       │ Q2      │ America │ 50          │
 │ B       │ Q1      │ America │ 60          │
+│ C       │ Q1      │ America │ 60          │
 │ B       │ Q3      │ America │ 20          │
 │ C       │ Q2      │ Europe  │ 35          │
-│ B       │ Q2      │ Europe  │ 20          │
-│ A       │ Q1      │ NULL    │ 30          │
-│ C       │ NULL    │ Europe  │ 85          │
-│ NULL    │ Q4      │ Europe  │ 20          │
-│ A       │ Q2      │ Europe  │ 20          │
+│ B       │ Q4      │ Europe  │ 10          │
 │ B       │ Q1      │ Europe  │ 40          │
+│ C       │ Q1      │ Europe  │ 50          │
 │ C       │ Q2      │ America │ 45          │
-│ NULL    │ Q4      │ America │ 70          │
-│ NULL    │ NULL    │ NULL    │ 550         │
-│ C       │ Q2      │ NULL    │ 80          │
-│ NULL    │ Q2      │ Europe  │ 75          │
-│ A       │ NULL    │ America │ 120         │
-│ A       │ NULL    │ NULL    │ 160         │
-│ B       │ Q2      │ NULL    │ 30          │
+│ B       │ Q4      │ America │ 40          │
+│ A       │ Q1      │ Europe  │ 10          │
+│ A       │ Q2      │ America │ 50          │
+│ A       │ Q4      │ America │ 30          │
+│ B       │ Q2      │ America │ 10          │
+│ A       │ Q1      │ America │ 20          │
+│ A       │ Q2      │ Europe  │ 20          │
+│ A       │ Q4      │ Europe  │ 10          │
+│ B       │ Q2      │ Europe  │ 20          │
 │ B       │ Q4      │ NULL    │ 50          │
+│ A       │ Q1      │ NULL    │ 30          │
+│ C       │ Q2      │ NULL    │ 80          │
+│ B       │ Q2      │ NULL    │ 30          │
+│ A       │ Q2      │ NULL    │ 70          │
+│ B       │ Q3      │ NULL    │ 20          │
+│ B       │ Q1      │ NULL    │ 100         │
+│ C       │ Q1      │ NULL    │ 110         │
+│ A       │ Q4      │ NULL    │ 40          │
+│ A       │ Q3      │ NULL    │ 20          │
+│ B       │ NULL    │ Europe  │ 70          │
+│ C       │ NULL    │ Europe  │ 85          │
+│ A       │ NULL    │ Europe  │ 40          │
+│ B       │ NULL    │ America │ 130         │
+│ C       │ NULL    │ America │ 105         │
+│ A       │ NULL    │ America │ 120         │
+│ NULL    │ Q4      │ Europe  │ 20          │
+│ NULL    │ Q1      │ America │ 140         │
+│ NULL    │ Q2      │ Europe  │ 75          │
+│ NULL    │ Q3      │ America │ 40          │
+│ NULL    │ Q4      │ America │ 70          │
+│ NULL    │ Q1      │ Europe  │ 100         │
+│ NULL    │ Q2      │ America │ 105         │
+│ A       │ NULL    │ NULL    │ 160         │
+│ B       │ NULL    │ NULL    │ 200         │
+│ C       │ NULL    │ NULL    │ 190         │
+│ NULL    │ Q3      │ NULL    │ 40          │
+│ NULL    │ Q1      │ NULL    │ 240         │
+│ NULL    │ Q4      │ NULL    │ 90          │
+│ NULL    │ Q2      │ NULL    │ 180         │
+│ NULL    │ NULL    │ America │ 355         │
+│ NULL    │ NULL    │ Europe  │ 195         │
+│ NULL    │ NULL    │ NULL    │ 550         │
 └─────────┴─────────┴─────────┴─────────────┘
 ```
 

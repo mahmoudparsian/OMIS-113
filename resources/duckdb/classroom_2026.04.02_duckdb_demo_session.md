@@ -22,7 +22,7 @@
 
 # Check your DuckDb environment
 
-> Recorded in class on 2026-04-02 with DuckDB 1.5.1. Re-checked on **DuckDB 2.0.0** (2026-11-13): same results.
+> Output from **DuckDB 2.0.0** (first recorded in class on 2026-04-02; every query re-run on 2.0.0 on 2026-12-09).
 > Queries without `ORDER BY` (`DISTINCT`, `GROUP BY`) may list their rows in a different order on every run.
 
 ```
@@ -30,7 +30,7 @@
 duckdb is /opt/homebrew/bin/duckdb
 
 % duckdb --version
-v1.5.1 (Variegata) 7dbb2e646f
+v2.0.0 (Cyanoptera) d54cbbe3df
 ```
 
 ---
@@ -39,7 +39,7 @@ v1.5.1 (Variegata) 7dbb2e646f
 
 ```
 % duckdb
-DuckDB v1.5.1 (Variegata)
+DuckDB v2.0.0 (Cyanoptera)
 Enter ".help" for usage hints.
 
 memory D CREATE TABLE sales 
@@ -266,7 +266,7 @@ memory D
 
 ```
 % duckdb sales.duckdb
-DuckDB v1.5.1 (Variegata)
+DuckDB v2.0.0 (Cyanoptera)
 Enter ".help" for usage hints.
 sales D CREATE TABLE sales
         AS SELECT *
@@ -306,7 +306,7 @@ sales D .exit
 
 ```
 % duckdb sales.duckdb
-DuckDB v1.5.1 (Variegata)
+DuckDB v2.0.0 (Cyanoptera)
 Enter ".help" for usage hints.
 sales D SHOW TABLES;
 ┌─────────┐
