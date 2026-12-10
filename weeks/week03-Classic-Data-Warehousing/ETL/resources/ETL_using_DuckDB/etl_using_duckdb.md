@@ -1,168 +1,180 @@
-# ETL Example using duckdb
+# ETL Example using DuckDB
 
-## Input Source
+**Extract** a year of raw CSV files, **transform** them with SQL, and **load** the result as a compressed, partitioned
+Parquet dataset: the whole pipeline in one DuckDB session, no other tools.
 
-Data: [Reddit Comments about 4.2 GB](
-https://huggingface.co/datasets/OpenCo7/UpVoteWeb/blob/main/data/merged_1.parquet)
+> Output from **DuckDB 2.0.0** (run 2026-12-09). Every query that lists rows has an `ORDER BY` with tie-breakers, so you get the same rows.
+
+## Input source
+
+Data: **US Flight Delays 2025**: every US domestic flight in 2025, **7,001,619 rows** in 12 monthly CSV files
+(1.4 GB). Download the ZIP (256 MB):
+
+`https://mapreduce4hackers.com/us_flight_delays_2025/flight_delays_2025.zip`
+
+Unzip it into a folder named `flight_delays_2025`, then start DuckDB in the folder that **contains** it:
 
 ~~~
-% ls -l ~/Downloads/merged_1.parquet
--rw-r--r--@ 1 mparsian  staff  4272062254 Nov 24 18:58 /Users/mparsian/Downloads/merged_1.parquet
-
+% unzip flight_delays_2025.zip -d flight_delays_2025
 ~~~
 
-## duckdb session
+The folder now holds `flight_delays_2025_01.csv` … `flight_delays_2025_12.csv`.
+
+## The three steps
+
+| Step | What happens | Statements below |
+|---|---|---|
+| **Extract** | read all 12 CSV files (one glob pattern) into one table | `CREATE TABLE flights AS SELECT * FROM read_csv(...)` |
+| (profile) | check what arrived: row count, sample rows, column types | `COUNT(*)`, `ORDER BY … LIMIT 5`, `DESCRIBE` |
+| **Transform** | aggregate, and keep one row per group with `ROW_NUMBER()` | delay hours per airline; the last flight on every route |
+| **Load** | write Parquet, one folder per month, and read it back to check | `COPY … (FORMAT parquet, PARTITION_BY (Month))` |
+
+## DuckDB session
 
 ~~~sql
-duckdb_folder  % duckdb
-v1.1.2 f680b7d08f
+% duckdb
+DuckDB v2.0.0 (Cyanoptera)
 Enter ".help" for usage hints.
-Connected to a transient in-memory database.
-Use ".open FILENAME" to reopen on a persistent database.
-
-D CREATE TABLE reddit_comments AS SELECT * FROM read_parquet('/Users/mparsian/Downloads/merged_1.parquet');
-100% ▕████████████████████████████████████████████████████████████▏
-D select * from reddit_comments limit 5;
-┌─────────┬────────────┬─────────┬──────────────────────┬──────────────────────┬───┬─────────────┬─────────┬──────────┬────────────────┬────────────┐
-│   id    │ parent_id  │ post_id │         text         │         url          │ … │ token_count │  kind   │ language │ language_score │ media_urls │
-│ varchar │  varchar   │ varchar │       varchar        │       varchar        │   │    int64    │ varchar │ varchar  │     double     │  int32[]   │
-├─────────┼────────────┼─────────┼──────────────────────┼──────────────────────┼───┼─────────────┼─────────┼──────────┼────────────────┼────────────┤
-│ kfrxfcr │ t3_18vki9b │ 18vki9b │ "devsisters is so …  │ https://www.reddit…  │ … │          13 │ comment │ en       │         0.8768 │ []         │
-│ kfrxfdj │ t3_18vlhgc │ 18vlhgc │ Omar Epps waiting …  │ https://www.reddit…  │ … │          19 │ comment │ en       │         0.8109 │ []         │
-│ kfrxfde │ t3_18vkkxu │ 18vkkxu │ May 1899 be a bett…  │ https://www.reddit…  │ … │          15 │ comment │ en       │         0.9628 │ []         │
-│ kfrxfda │ t3_18vkqmn │ 18vkqmn │ Just clean it up a…  │ https://www.reddit…  │ … │          32 │ comment │ en       │         0.9488 │ []         │
-│ kfrxfdl │ t1_kfrwiiz │ 18vl745 │ Absolutely pleasan…  │ https://www.reddit…  │ … │          46 │ comment │ en       │         0.9757 │ []         │
-├─────────┴────────────┴─────────┴──────────────────────┴──────────────────────┴───┴─────────────┴─────────┴──────────┴────────────────┴────────────┤
-│ 5 rows                                                                                                                      14 columns (10 shown) │
-└───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-D select count(*) from reddit_comments;
+memory D CREATE TABLE flights AS SELECT * FROM read_csv('flight_delays_2025/flight_delays_2025_*.csv');
+memory D SELECT COUNT(*) FROM flights;
 ┌──────────────┐
 │ count_star() │
 │    int64     │
 ├──────────────┤
-│     20841149 │
+│      7001619 │
 └──────────────┘
-
-
-D DESCRIBE SELECT * from reddit_comments;
-┌────────────────┬─────────────┬─────────┬─────────┬─────────┬─────────┐
-│  column_name   │ column_type │  null   │   key   │ default │  extra  │
-│    varchar     │   varchar   │ varchar │ varchar │ varchar │ varchar │
-├────────────────┼─────────────┼─────────┼─────────┼─────────┼─────────┤
-│ id             │ VARCHAR     │ YES     │         │         │         │
-│ parent_id      │ VARCHAR     │ YES     │         │         │         │
-│ post_id        │ VARCHAR     │ YES     │         │         │         │
-│ text           │ VARCHAR     │ YES     │         │         │         │
-│ url            │ VARCHAR     │ YES     │         │         │         │
-│ date           │ VARCHAR     │ YES     │         │         │         │
-│ author         │ VARCHAR     │ YES     │         │         │         │
-│ subreddit      │ VARCHAR     │ YES     │         │         │         │
-│ score          │ BIGINT      │ YES     │         │         │         │
-│ token_count    │ BIGINT      │ YES     │         │         │         │
-│ kind           │ VARCHAR     │ YES     │         │         │         │
-│ language       │ VARCHAR     │ YES     │         │         │         │
-│ language_score │ DOUBLE      │ YES     │         │         │         │
-│ media_urls     │ INTEGER[]   │ YES     │         │         │         │
-├────────────────┴─────────────┴─────────┴─────────┴─────────┴─────────┤
-│ 14 rows                                                    6 columns │
-└──────────────────────────────────────────────────────────────────────┘
-D SELECT author, sum(language_score) sum_of_language_score
-      FROM reddit_comments
-      GROUP BY author
-      ORDER BY sum_of_language_score DESC;
-100% ▕████████████████████████████████████████████████████████████▏
-┌──────────────────────┬───────────────────────┐
-│        author        │ sum_of_language_score │
-│       varchar        │        double         │
-├──────────────────────┼───────────────────────┤
-│ [deleted]            │     968373.2668000124 │
-│ AutoModerator        │     85628.46609999996 │
-│ avatarbot            │             5157.3868 │
-│ MTGCardFetcher       │    3206.6262999999994 │
-│ RemindMeBot          │    1214.7445000000014 │
-│ romance-bot          │    1211.1374999999996 │
-│ SaveVideo            │    1168.7045000000007 │
-│ sneakpeekbot         │             1136.4439 │
-│ ApplePitou           │             1121.2204 │
-│ exclaim_bot          │     929.4596000000001 │
-│ alphabet_order_bot   │     809.4385999999998 │
-│ ChrisRageIsBack      │     787.5195999999999 │
-│ -SofaKingVote-       │     736.3642999999995 │
-│ Paid-Not-Payed-Bot   │     736.0106000000002 │
-│ vic2moh              │     719.9392000000003 │
-│ _Noorie              │              706.0886 │
-│ CatStroking          │     699.8692999999998 │
-│ deport_racists_next  │     689.1381000000002 │
-│ VettedBot            │     666.1939000000001 │
-│ B0tRank              │     662.1663000000005 │
-│   ·                  │                   ·   │
-│   ·                  │                   ·   │
-│   ·                  │                   ·   │
-│ prakow               │                0.0475 │
-│ BitRepresentative387 │                0.0475 │
-│ Objective_Minimum_62 │                0.0475 │
-│ Royal42Smallsy       │                0.0475 │
-│ Professional_Deer_82 │                0.0463 │
-│ OptionsJohnny        │                0.0463 │
-│ wizardfromthem00n    │                0.0458 │
-│ Kaynotfoundwastaken  │                0.0458 │
-│ Raaz_s               │                0.0453 │
-│ Nicklovin0571        │                0.0428 │
-│ Massive_Claim_7931   │                 0.042 │
-│ stockstosocks212     │                 0.042 │
-│ Acidseyes420         │                 0.042 │
-│ oh_my_gra            │                 0.042 │
-│ DecentPerception6280 │                 0.042 │
-│ Angelnoodlepup       │                 0.042 │
-│ FriendlyAct4925      │                0.0378 │
-│ Grouchy-Lynx4983     │                0.0313 │
-│ KillerFusion1212     │                0.0313 │
-│ Spiritual_Bath_9143  │                0.0313 │
-├──────────────────────┴───────────────────────┤
-│ 3558744 rows (40 shown)            2 columns │
-└──────────────────────────────────────────────┘
-D CREATE OR REPLACE TABLE most_recent_comment_per_author AS
-      SELECT id, author, text, date
-      FROM (
-      SELECT id, author, text, date,
-              ROW_NUMBER() OVER (PARTITION BY author ORDER BY date DESC) AS row_num
-      FROM reddit_comments
-      ) ranked_table
-      WHERE row_num = 1;
-100% ▕████████████████████████████████████████████████████████████▏
-D select count(*) from most_recent_comment_per_author;
+memory D SELECT FlightDate, Reporting_Airline, Origin, Dest, DepDelay, ArrDelay
+         FROM flights
+         ORDER BY FlightDate, Reporting_Airline, Flight_Number_Reporting_Airline, Origin
+         LIMIT 5;
+┌────────────┬───────────────────┬─────────┬─────────┬──────────┬──────────┐
+│ FlightDate │ Reporting_Airline │ Origin  │  Dest   │ DepDelay │ ArrDelay │
+│    date    │      varchar      │ varchar │ varchar │  double  │  double  │
+├────────────┼───────────────────┼─────────┼─────────┼──────────┼──────────┤
+│ 2025-01-01 │ AA                │ JFK     │ LAX     │     -3.0 │     -7.0 │
+│ 2025-01-01 │ AA                │ LAX     │ JFK     │     -4.0 │    -47.0 │
+│ 2025-01-01 │ AA                │ JFK     │ LAX     │     -9.0 │    -33.0 │
+│ 2025-01-01 │ AA                │ LAX     │ JFK     │     41.0 │     -5.0 │
+│ 2025-01-01 │ AA                │ MSY     │ ORD     │    149.0 │    164.0 │
+└────────────┴───────────────────┴─────────┴─────────┴──────────┴──────────┘
+memory D DESCRIBE flights;
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│                                      flights                                       │
+│                                                                                    │
+│ Year                            bigint     Quarter                         bigint  │
+│ Month                           bigint     DayofMonth                      bigint  │
+│ DayOfWeek                       bigint     FlightDate                      date    │
+│ Reporting_Airline               varchar    Flight_Number_Reporting_Airline bigint  │
+│ Origin                          varchar    OriginCityName                  varchar │
+│ OriginState                     varchar    Dest                            varchar │
+│ DestCityName                    varchar    DestState                       varchar │
+│ CRSDepTime                      varchar    DepTime                         varchar │
+│ DepDelay                        double     DepDelayMinutes                 double  │
+│ DepDel15                        double     TaxiOut                         double  │
+│ WheelsOff                       varchar    WheelsOn                        varchar │
+│ TaxiIn                          double     CRSArrTime                      varchar │
+│ ArrTime                         varchar    ArrDelay                        double  │
+│ ArrDelayMinutes                 double     ArrDel15                        double  │
+│ Cancelled                       double     CancellationCode                varchar │
+│ Diverted                        double     CRSElapsedTime                  double  │
+│ ActualElapsedTime               double     AirTime                         double  │
+│ Distance                        double     CarrierDelay                    double  │
+│ WeatherDelay                    double     NASDelay                        double  │
+│ SecurityDelay                   double     LateAircraftDelay               double  │
+└────────────────────────────────────────────────────────────────────────────────────┘
+memory D SELECT Reporting_Airline,
+                COUNT(*) AS flights,
+                ROUND(SUM(ArrDelayMinutes) / 60) AS delay_hours
+         FROM flights
+         GROUP BY Reporting_Airline
+         ORDER BY delay_hours DESC, Reporting_Airline;
+┌───────────────────┬─────────┬─────────────┐
+│ Reporting_Airline │ flights │ delay_hours │
+│      varchar      │  int64  │   double    │
+├───────────────────┼─────────┼─────────────┤
+│ AA                │  973653 │    355900.0 │
+│ WN                │ 1391885 │    305458.0 │
+│ DL                │ 1026332 │    259823.0 │
+│ OO                │  839821 │    251357.0 │
+│ UA                │  795271 │    217111.0 │
+│ OH                │  248735 │    102518.0 │
+│ YX                │  346036 │     90924.0 │
+│ F9                │  198065 │     79143.0 │
+│ B6                │  231413 │     78669.0 │
+│ MQ                │  299322 │     69788.0 │
+│ NK                │  194515 │     53403.0 │
+│ AS                │  245588 │     53005.0 │
+│ G4                │  130899 │     48189.0 │
+│ HA                │   80084 │     14412.0 │
+└───────────────────┴─────────┴─────────────┘
+  14 rows                         3 columns
+memory D CREATE OR REPLACE TABLE last_flight_per_route AS
+         SELECT Origin, Dest, FlightDate, CRSDepTime, Reporting_Airline,
+                Flight_Number_Reporting_Airline AS flight_number, ArrDelay
+         FROM (
+             SELECT *,
+                    ROW_NUMBER() OVER (PARTITION BY Origin, Dest
+                                       ORDER BY FlightDate DESC, CRSDepTime DESC,
+                                                Reporting_Airline, Flight_Number_Reporting_Airline) AS row_num
+             FROM flights
+         ) ranked
+         WHERE row_num = 1;
+memory D SELECT COUNT(*) FROM last_flight_per_route;
 ┌──────────────┐
 │ count_star() │
 │    int64     │
 ├──────────────┤
-│      3558744 │
+│         6938 │
 └──────────────┘
-D select * from most_recent_comment_per_author limit 5;
-┌─────────┬─────────────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────┐
-│   id    │       author        │                                               text                                               │        date         │
-│ varchar │       varchar       │                                             varchar                                              │       varchar       │
-├─────────┼─────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────┤
-│ kgmg0bq │ Bread_was_returned  │ Finished display termagant … for golden demon shelves!                                           │ 2024-01-06T19:29:07 │
-│ kgjztzz │ Breadlarr           │ Dude you're getting there. Mad respect.                                                          │ 2024-01-06T07:05:51 │
-│ kfuo0y5 │ BreakDesperate7637  │ "It's probably hideous and slow."  "Just like your dad."                                         │ 2024-01-01T17:01:17 │
-│ kgj6ix7 │ BreakfastIndividual │ Go get Debrox it will help with your earwax buildup it's the best works out there GL...          │ 2024-01-06T02:57:10 │
-│ kg7g4u7 │ BreakfastWeak4796   │ Don’t have as much time as I used to. Real life job and other adult responsibilities eat up mo…  │ 2024-01-04T00:20:57 │
-└─────────┴─────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
-D COPY (SELECT * FROM most_recent_comment_per_author)
-      TO '/tmp/output/'
-      (format parquet, file_size_bytes '256MB', compression 'zstd', filename_pattern "{{uuid}}", overwrite_or_ignore true);
-
-100% ▕████████████████████████████████████████████████████████████▏
-D
-D .exit
+memory D SELECT * FROM last_flight_per_route ORDER BY Origin, Dest LIMIT 5;
+┌─────────┬─────────┬────────────┬────────────┬───────────────────┬───────────────┬──────────┐
+│ Origin  │  Dest   │ FlightDate │ CRSDepTime │ Reporting_Airline │ flight_number │ ArrDelay │
+│ varchar │ varchar │    date    │  varchar   │      varchar      │     int64     │  double  │
+├─────────┼─────────┼────────────┼────────────┼───────────────────┼───────────────┼──────────┤
+│ ABE     │ BNA     │ 2025-12-30 │ 1605       │ G4                │           329 │    233.0 │
+│ ABE     │ CLT     │ 2025-12-31 │ 1715       │ OH                │          5502 │    -20.0 │
+│ ABE     │ DEN     │ 2025-10-26 │ 0730       │ G4                │           174 │    -14.0 │
+│ ABE     │ FLL     │ 2025-12-31 │ 0700       │ G4                │          1796 │    -25.0 │
+│ ABE     │ MCO     │ 2025-12-30 │ 1437       │ G4                │          1799 │     41.0 │
+└─────────┴─────────┴────────────┴────────────┴───────────────────┴───────────────┴──────────┘
+memory D COPY flights TO 'output'
+              (FORMAT parquet, COMPRESSION zstd, PARTITION_BY (Month), OVERWRITE true);
+memory D SELECT COUNT(*) FROM read_parquet('output/*/*.parquet');
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
+│      7001619 │
+└──────────────┘
+memory D .exit
 ~~~
 
-Examine saved/loaded files:
+`ArrDelayMinutes` counts only late minutes (early arrivals count as 0), so `delay_hours` is the total time passengers
+arrived late. `ROW_NUMBER() OVER (PARTITION BY Origin, Dest ORDER BY FlightDate DESC, …)` numbers the flights of each
+route from newest to oldest; `WHERE row_num = 1` keeps the newest one: **6,938** routes, one row each.
+
+## Examine the saved files
 
 ~~~
-duckdb_folder  % ls -l /tmp/output/
-total 639632
--rw-r--r--  1 mparsian  wheel   50986131 Nov 24 19:17 {31ec23f2-1fa4-4144-94cd-131f22d1976c}.parquet
--rw-r--r--  1 mparsian  wheel  260564214 Nov 24 19:17 {747f6d43-f41f-4ed4-9faa-2283d2d26110}.parquet
+% ls -1 output
+Month=1
+Month=10
+Month=11
+Month=12
+Month=2
+Month=3
+Month=4
+Month=5
+Month=6
+Month=7
+Month=8
+Month=9
+% ls output/Month=1
+data_0.parquet
 ~~~
 
+- **1.4 GB of CSV → about 150 MB of Parquet** (about 9 times smaller; the exact size varies a little from run to run): Parquet stores each column together and compresses it (`zstd`).
+- **One folder per month** (`Month=1`, …): a query that filters on `Month` reads only the folders it needs, and
+  `read_parquet('output/*/*.parquet')` still sees one table: the read-back count, **7,001,619**, equals the original.
+
+Background reading: [Basics of DuckDB: building an ETL](Basics_of_DuckDB_building_an_ETL.pdf) (article, PDF copy).
