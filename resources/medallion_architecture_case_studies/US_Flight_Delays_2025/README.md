@@ -40,7 +40,7 @@ unzipped: DuckDB's `zipfs` community extension reads them straight out of the ZI
 From this folder:
 
 ```bash
-marimo edit medallion_star_schema_olap-v3.py
+marimo edit medallion_star_schema_olap.py
 ```
 
 | Stage | Schema | What happens |
