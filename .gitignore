@@ -23,6 +23,8 @@ __marimo__/
 # Large data hosted outside the repo (GitHub limit: 100 MB/file)
 weeks/week05-Medallion-Architecture-Introduction/lakehouse/examples/used_cars_dataset/vehicles.csv
 weeks/week05-Medallion-Architecture-Introduction/lakehouse/examples/used_cars_dataset/vehicles.zip
+resources/medallion_architecture_case_studies/US_Flight_Delays_2025/data_cache/
+resources/medallion_architecture_case_studies/US_Flight_Delays_2025/flights_dw.duckdb
 
 # Files students create while doing labs
 weeks/*/labs/silver_*/

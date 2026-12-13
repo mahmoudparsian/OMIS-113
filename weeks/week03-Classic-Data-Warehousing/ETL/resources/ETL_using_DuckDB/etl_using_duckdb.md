@@ -10,7 +10,7 @@ Parquet dataset: the whole pipeline in one DuckDB session, no other tools.
 Data: **US Flight Delays 2025**: every US domestic flight in 2025, **7,001,619 rows** in 12 monthly CSV files
 (1.4 GB). Download the ZIP (256 MB):
 
-`https://mapreduce4hackers.com/us_flight_delays_2025/flight_delays_2025.zip`
+`https://mapreduce4hackers.com/data/us_flight_delays_2025/flight_delays_2025.zip`
 
 Unzip it into a folder named `flight_delays_2025`, then start DuckDB in the folder that **contains** it:
 
